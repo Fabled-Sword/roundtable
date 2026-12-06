@@ -1,0 +1,12 @@
+Hi,
+
+{{ inviter_name }} invited you to join Roundtable — a private, quiet home for a
+community's conversations, links, and plans.
+{{ note_block }}
+Accept the invitation and create your account here:
+
+{{ invite_url }}
+
+If you weren't expecting this invitation, you can ignore this message.
+
+— Roundtable

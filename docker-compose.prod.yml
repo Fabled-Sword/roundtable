@@ -1,0 +1,92 @@
+# Production / remote deployment — pulls the published image (no local build).
+#
+#   docker compose -f docker-compose.prod.yml pull
+#   docker compose -f docker-compose.prod.yml up -d
+#
+# All configuration is inline below — edit the values marked CHANGE ME before
+# deploying. The image is pinned to :latest (the production line, tracks main);
+# switch the tag to :dev to follow the rolling dev build, or to :<sha> from a
+# main build to roll the SERVER back to a known commit.
+#
+# What :<sha> pins, precisely, because the obvious reading is wrong: it pins the
+# SERVER CODE at that commit. It does NOT pin the server-and-app pair. The
+# bundled Android APK is an external artifact fetched at image build time, so
+# :<sha> carries whichever app was current when that commit was built — which
+# may be OLDER than the one :latest is serving now, since :latest is rebuilt
+# around each new APK while :<sha> is deliberately never rewritten.
+#
+# The practical consequence: rolling back to :<sha> to undo a server regression
+# also rolls the bundled app back, which was not what you asked for. Phones on
+# this instance will be offered that older build, or none at all if the commit
+# predates the app channel. The server halves are exactly what you selected;
+# the client half comes along for the ride.
+#
+# :v* was offered here until 2026-08-28. Versioned image tags are no longer
+# published at all — nothing pinned one, and a name nobody uses is upkeep for a
+# model this project does not run. What a build IS, it reports itself: the
+# version shows in the foot of the rail and at /api/config.
+#
+# Networking: Postgres sits on an INTERNAL `backend` network with no route off
+# the host — only the app, which is on both `backend` (to reach the DB) and
+# `frontend` (host ingress + outbound: link-unwrap, web push, SMTP, OIDC), can
+# talk to it. Front the published app port with your own TLS reverse proxy —
+# REQUIRED, not optional (secure cookies + WebRTC need HTTPS): see
+# docs/reverse-proxy.md, including the "trusted proxy hops" admin setting that
+# tells the app how many proxies to trust when resolving real client IPs.
+services:
+  app:
+    image: ghcr.io/fabled-sword/roundtable:latest
+    restart: unless-stopped
+    # The image entrypoint runs `alembic upgrade head` before serving, so schema
+    # migrations apply automatically on every deploy.
+    # No start-order condition: the app waits for the database itself
+    # (docker/wait_for_db.py), and Swarm ignores depends_on anyway.
+    networks:
+      - backend
+      - frontend
+    ports:
+      # Loopback-only so just the host's reverse proxy reaches it. Use 0.0.0.0 to
+      # expose it directly.
+      - "127.0.0.1:5000:5000"
+    environment:
+      # Only bootstrap config lives here. The app secret is auto-generated into
+      # the data volume on first boot; SMTP, SSO, registration, and admins are all
+      # configured in the app's admin UI (stored in the database), not via env.
+      ROUNDTABLE_SECURE_COOKIES: "true"
+      ROUNDTABLE_PUBLIC_BASE_URL: "https://roundtable.example.com"  # CHANGE ME
+      # Password here MUST match POSTGRES_PASSWORD on the db service below.
+      ROUNDTABLE_DATABASE_URL: "postgresql+asyncpg://roundtable:CHANGE-ME-db-password@db:5432/roundtable"
+    volumes:
+      # Persistent app state: generated secret key + uploaded media (+ future).
+      - data:/var/roundtable/data
+    # No healthcheck here: the IMAGE carries one (see the Dockerfile's
+    # HEALTHCHECK), so it comes with the app rather than being pasted into every
+    # deployment that runs it — and it stays in step with the /health route.
+    # Override any of its timings here if a particular host needs to; you do not
+    # have to restate the command.
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: "roundtable"
+      # CHANGE ME — keep in sync with the password in ROUNDTABLE_DATABASE_URL above.
+      POSTGRES_PASSWORD: "CHANGE-ME-db-password"
+      POSTGRES_DB: "roundtable"
+    networks:
+      - backend
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    # No healthcheck: on slow storage pg_isready can time out during a stall,
+    # and an orchestrator would then kill a database that was working.
+
+networks:
+  # No external connectivity — isolates Postgres so it's reachable only by the app.
+  backend:
+    internal: true
+  # Carries host ingress (published port) and the app's outbound traffic.
+  frontend:
+
+volumes:
+  db-data:
+  data:

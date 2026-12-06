@@ -1,0 +1,4 @@
+# Keeps the client/ dir in the repo so `COPY client/ /app/client/` in the
+# Dockerfile always has a source. CI (ci/bundle_apk.py) drops the fetched
+# roundtable.apk + roundtable.apk.version here before the image build; those
+# artifacts are gitignored. An empty dir (no release yet) → /api/client/* 404.

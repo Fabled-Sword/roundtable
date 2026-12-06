@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-app="roundtable">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Roundtable</title>
+    <!-- SVG favicon carries its own light/dark colors via prefers-color-scheme. -->
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <script>
+      // Set the theme before first paint (no flash). Saved choice wins; else
+      // follow the OS preference, falling back to dark (design-system default).
+      (function () {
+        try {
+          var t = localStorage.getItem("rt_theme");
+          if (t !== "light" && t !== "dark") {
+            t = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+          }
+          document.documentElement.dataset.theme = t;
+        } catch (e) {
+          document.documentElement.dataset.theme = "dark";
+        }
+      })();
+    </script>
+    <!-- No font link, and no preconnect to anybody. The three faces are served
+         from this instance (src/assets/fonts.css) — both so a page load stops
+         announcing every member to Google before they have even signed in, and
+         so the app's appearance stops depending on a host we do not run. -->
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

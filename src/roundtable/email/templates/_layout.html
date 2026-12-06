@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="x-apple-disable-message-reformatting">
+  <meta name="color-scheme" content="dark light">
+  <meta name="supported-color-schemes" content="dark light">
+  <title>{{ title }}</title>
+  <style type="text/css">
+    /* Base look is DARK (obsidian), carried by the inline styles below so it
+       renders even where <style> is stripped. Clients that honour the user's
+       SYSTEM theme (Apple Mail, iOS Mail, Outlook for Mac/iOS) and find it set
+       to light get the app's parchment palette via the override below. Gmail /
+       Outlook-Windows ignore this query and keep the dark base. */
+    :root { color-scheme: dark light; supported-color-schemes: dark light; }
+    @media (prefers-color-scheme: light) {
+      .email-bg { background-color: #f6f2e9 !important; }
+      .card     { background-color: #ede8da !important; border-color: #cfc7b2 !important; }
+      .wordmark { color: #3f5275 !important; }
+      .heading  { color: #1a1d21 !important; }
+      .text     { color: #1a1d21 !important; }
+      .muted    { color: #716d63 !important; }
+      .link     { color: #3f5275 !important; }
+      .btn-td   { background-color: #3f5275 !important; }
+      .btn      { color: #ece8dc !important; }
+      .note-box { background-color: #f6f2e9 !important; border-left-color: #3f5275 !important; color: #4a4f58 !important; }
+    }
+    /* Outlook.com / Outlook-app dark mode re-tints; re-assert the dark base so
+       the brand colours hold there too. */
+    [data-ogsc] .text     { color: #e8e4d8 !important; }
+    [data-ogsc] .heading  { color: #e8e4d8 !important; }
+    [data-ogsc] .muted    { color: #9c9a92 !important; }
+    [data-ogsc] .wordmark { color: #8aa0c4 !important; }
+    [data-ogsb] .card     { background-color: #1e2228 !important; }
+    [data-ogsb] .email-bg { background-color: #14171a !important; }
+  </style>
+  <!--[if mso]>
+  <style type="text/css">
+    body, table, td, a { font-family: Arial, Helvetica, sans-serif !important; }
+  </style>
+  <![endif]-->
+</head>
+<body class="email-bg" style="margin:0; padding:0; width:100%; background-color:#14171a;">
+  <!-- Preheader: the inbox preview line; hidden in the body itself. -->
+  <div style="display:none; max-height:0; overflow:hidden; mso-hide:all; opacity:0; color:transparent; font-size:1px; line-height:1px;">{{ preheader }}</div>
+  <table role="presentation" class="email-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#14171a;">
+    <tr>
+      <td class="email-bg" align="center" style="padding:32px 12px; background-color:#14171a;">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px; max-width:600px;">
+          <!-- Wordmark -->
+          <tr>
+            <td style="padding:0 4px 18px 4px;">
+              <span class="wordmark" style="font-family:Georgia,'Times New Roman',serif; font-size:21px; font-weight:bold; color:#8aa0c4; letter-spacing:0.2px;">Roundtable</span>
+            </td>
+          </tr>
+          <!-- Card -->
+          <tr>
+            <td class="card" style="background-color:#1e2228; border:1px solid #3f4651; border-radius:14px; padding:36px;">
+              {{ content }}
+            </td>
+          </tr>
+          <!-- Footer -->
+          <tr>
+            <td class="muted" style="padding:20px 8px 0 8px; font-family:Arial,Helvetica,sans-serif; color:#9c9a92; font-size:12px; line-height:1.6;">
+              {{ footer_note }}
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

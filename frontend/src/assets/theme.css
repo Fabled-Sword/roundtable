@@ -1,0 +1,992 @@
+/* FabledSword design tokens as RGB channels (space-separated) so Tailwind can
+   apply opacity modifiers via rgb(var(--fs-x) / <alpha-value>). :root is the
+   dark theme (the system's dark-first default); [data-theme="light"] overrides
+   to the warm-parchment palette. */
+:root {
+  --fs-obsidian: 13 16 22; /* page bg (deeper, so cards lift off it) */
+  --fs-iron: 28 33 44; /* cards (raised a step for separation) */
+  --fs-slate: 40 47 61; /* hovered / elevated */
+  --fs-pewter: 64 74 92; /* borders + dividers (stronger) */
+  --fs-parchment: 233 237 244;
+  --fs-vellum: 178 186 201;
+  --fs-ash: 144 153 169; /* tertiary text, AA on every surface (see light) */
+  --fs-moss: 52 168 119;
+  --fs-bronze: 168 138 96;
+  --fs-warning: 224 169 60;
+  --fs-error: 228 84 74;
+  --fs-info: 74 124 196;
+  --fs-oxblood: 107 33 24;
+  /* Brand green — the app's heritage colour, restored as the primary/interactive
+     accent (buttons, focus rings, links, active state). Shares moss's value:
+     moss carries semantic "success/online", accent carries "brand/interactive". */
+  --fs-accent: 52 168 119;
+  /* Vivid teal — a foreground "content energy" accent (trending / hot / tags);
+     never a button fill (too bright for legible text sitting on it). */
+  --fs-secondary: 63 216 200;
+  /* Fixed in both themes: light text on solid colored fills, and the dim scrim. */
+  --fs-oncolor: 244 248 255;
+  --fs-scrim: 8 10 14;
+
+  /* Text on a tint of its own colour: `bg-accent/15 text-accent-fg`, never
+     `text-accent`. The raw hue on its own 5–25% tint measured 1.45–4.37:1
+     against AA's 4.5; each -fg is the hue moved toward the ink by the least
+     that clears it on every tint and surface. Computed by utils/contrast.ts and
+     held to it by a test — recompute rather than hand-tune.
+
+     accent and secondary go through a -dark / -light pair because a site can
+     set its own brand colours (utils/brand.ts). That override is one value for
+     both themes, but its -fg differs per theme, so brand.ts writes the pair and
+     each theme picks its half. */
+  --fs-accent-fg-dark: 133 199 175;
+  --fs-accent-fg-light: 22 90 55;
+  --fs-secondary-fg-dark: 97 220 209;
+  --fs-secondary-fg-light: 19 90 91;
+  --fs-accent-fg: var(--fs-accent-fg-dark);
+  --fs-secondary-fg: var(--fs-secondary-fg-dark);
+  --fs-moss-fg: 133 199 175;
+  --fs-bronze-fg: 197 183 163;
+  --fs-warning-fg: 227 189 115;
+  --fs-error-fg: 231 161 159;
+  --fs-info-fg: 154 181 220;
+
+  --fs-font-display: "Space Grotesk", "Inter", sans-serif;
+  --fs-font-body: "Inter", system-ui, sans-serif;
+  --fs-font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --fs-radius-sm: 4px;
+  --fs-radius-md: 8px;
+  --fs-radius-lg: 12px;
+  --fs-radius-xl: 16px;
+
+  /* One field of light, and nothing else.
+
+     The first version gave every plate its own gradient. With four or five
+     plates on screen that read as a repeat — the same green-to-teal drift
+     tiled across the rails, the conversation and each card — which is exactly
+     what a gradient must never do. So the plates now
+     have no light of their own: they are translucent, and what warms them is
+     this one wash, showing through from behind. A card near the top-left is
+     lit; one at the bottom is not; nothing repeats, because there is only one
+     source.
+
+     Written in --fs-accent / --fs-secondary rather than fixed colours, so an
+     instance that sets its own brand gets its own light. Three blobs: two high
+     ones the eye reads as a source, and a low one so a tall empty channel
+     doesn't die at the bottom of the screen. */
+  --fs-page-wash:
+    radial-gradient(1200px 680px at 6% -14%, rgb(var(--fs-glow) / 0.24), transparent 68%),
+    radial-gradient(1000px 560px at 100% 2%, rgb(var(--fs-glow-2) / 0.14), transparent 64%),
+    radial-gradient(1100px 700px at 45% 115%, rgb(var(--fs-glow) / 0.13), transparent 66%);
+
+  /* The colours the wash is lit in: the brand's own bright accent and
+     secondary, in BOTH themes. Kept apart from --fs-accent because light theme
+     deepens that one so it can be read as text on white, and a deep green laid
+     thinly over a pale page reads as grime, not light. A site's own brand
+     colours replace these too (utils/brand.ts). */
+  --fs-glow: 52 168 119;
+  --fs-glow-2: 63 216 200;
+}
+
+/* Light theme — cool & airy. Surfaces become near-white; text becomes cool ink.
+   moss/bronze/warning/error/info/oxblood keep their hex (they carry light
+   --fs-oncolor text on fills). accent + secondary deepen for AA on white. */
+[data-theme="light"] {
+  --fs-obsidian: 230 234 243; /* page bg (cooler grey so white cards pop) */
+  --fs-iron: 255 255 255; /* cards */
+  --fs-slate: 222 228 239; /* hovered / elevated */
+  --fs-pewter: 188 197 213; /* borders + dividers (stronger) */
+  --fs-parchment: 24 32 46; /* primary ink text (cool) */
+  --fs-vellum: 74 85 104; /* secondary text */
+  /* Tertiary text: timestamps, counts, labels. Held to AA (4.5:1) on the page
+     and on a hovered row, not only on white; textOnTint.test.ts holds it there.
+     Below that, everything small in light theme reads as faint. */
+  --fs-ash: 90 100 118;
+  --fs-accent: 21 128 61; /* deepened green for AA on white */
+  --fs-secondary: 13 148 136; /* deepened teal for contrast on white */
+  --fs-accent-fg: var(--fs-accent-fg-light);
+  --fs-secondary-fg: var(--fs-secondary-fg-light);
+  --fs-moss-fg: 37 93 79;
+  --fs-bronze-fg: 96 85 71;
+  --fs-warning-fg: 104 87 52;
+  --fs-error-fg: 126 58 60;
+  --fs-info-fg: 52 83 129;
+
+  /* A little weaker than dark: over a pale page the bright hues tint quickly,
+     and past this they stop reading as light and start reading as paint. */
+  --fs-page-wash:
+    radial-gradient(1200px 680px at 6% -14%, rgb(var(--fs-glow) / 0.2), transparent 68%),
+    radial-gradient(1000px 560px at 100% 2%, rgb(var(--fs-glow-2) / 0.16), transparent 64%),
+    radial-gradient(1100px 700px at 45% 115%, rgb(var(--fs-glow) / 0.1), transparent 66%);
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  font-family: var(--fs-font-body);
+  background-color: rgb(var(--fs-obsidian));
+  /* Fixed, so the light stays where it is while the middle column scrolls under
+     it. The app shell owns the viewport and its centre column has no background
+     of its own, which is what lets this show through where the reading happens
+     — the emptiest part of the screen and the one that most needed it. */
+  background-image: var(--fs-page-wash);
+  background-attachment: fixed;
+  color: rgb(var(--fs-parchment));
+  line-height: 1.5;
+}
+
+h1, h2 {
+  font-family: var(--fs-font-display);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/* The plate treatment: glass, not paint.
+
+   `bg-iron` IS the surface token — every card, rail and panel wears it, eighty
+   class lists of it — so this is defined once here rather than pasted into all
+   of them. Tailwind's utility sets a solid background-color; this replaces it
+   with the same colour at 55%, which is what lets the page's wash through and
+   makes the plates part of one lit room instead of five separately painted
+   ones. (70% first, then lower on request — the more of the wash a plate
+   admits, the more the light varies across the screen, which is the whole
+   point of moving it behind them.)
+
+   The exception is the plates that FLOAT over the app's own content — menus,
+   dropdowns, dialogs — where anything showing through is text rather than
+   light. Every one of them carries a shadow, which is what "floating" looks
+   like, so the shadow is the hook: those stay opaque. Add a new popover
+   without a shadow and it will go see-through, which will look like a bug and
+   will be one.
+
+   The translucent variants (`bg-iron/40`, `/60`) are left alone — they are
+   already glass, and stacking a second alpha on them would only wash them out. */
+.bg-iron {
+  background-color: rgb(var(--fs-iron) / 0.55);
+}
+
+/* Light theme keeps its plates nearly solid. There the page is a cool grey
+   chosen so white cards stand out against it, and at 55% a white plate comes out
+   almost the page's own grey, leaving only its border to say it is there.
+   The glass pays off in dark, where there is light behind it to show. */
+[data-theme="light"] .bg-iron {
+  background-color: rgb(var(--fs-iron) / 0.88);
+}
+
+.bg-iron.shadow-lg,
+.bg-iron.shadow-xl,
+.bg-iron.shadow-2xl {
+  background-color: rgb(var(--fs-iron));
+}
+
+/* The channel sidebar is a column at lg+ and a drawer below it — and a drawer
+   is one of the floating plates the note above is about: it slides over the
+   transcript, so what shows through it is message text, not light. It couldn't
+   use the shadow hook, because the shadow belongs to the sliding wrapper in
+   AppShell while `bg-iron` sits on the nav inside ChannelSidebar, and the two
+   classes have to be on one element to match. So the nav says what it is
+   instead. The breakpoint is Tailwind's `lg`, kept in step with the `max-lg:`
+   utilities on the wrapper. */
+@media (max-width: 1023.98px) {
+  .bg-iron.shell-drawer {
+    background-color: rgb(var(--fs-iron));
+  }
+}
+
+/* Hairline borders — structural, 0.5px Pewter. */
+.border-hairline {
+  border-width: 0.5px;
+  border-style: solid;
+  border-color: rgb(var(--fs-pewter));
+}
+.border-r-hairline {
+  border-right-width: 0.5px;
+  border-right-style: solid;
+  border-right-color: rgb(var(--fs-pewter));
+}
+.border-b-hairline {
+  border-bottom-width: 0.5px;
+  border-bottom-style: solid;
+  border-bottom-color: rgb(var(--fs-pewter));
+}
+/* Nine components were already asking for this one — the composer's seam
+   against the transcript, a poll's footer, four dialogs' action rows. Tailwind
+   reads `border-t-hairline` as a border-top COLOUR named hairline, which isn't
+   in the config, so the class matched nothing and every one of those dividers
+   was silently absent. */
+.border-t-hairline {
+  border-top-width: 0.5px;
+  border-top-style: solid;
+  border-top-color: rgb(var(--fs-pewter));
+}
+
+/* Spoilers — content someone chose to cover.
+
+   Blur rather than a black box: the shape of what's underneath stays visible,
+   so a reader can tell a covered sentence from a covered picture and decide
+   whether they want it. `user-select: none` stops a drag-select from lifting
+   the text out unread, which would make the whole thing decorative.
+
+   Two states and an exception. Covered: blurred and unselectable. Revealed
+   (the class the click handler adds): ordinary content. In the EDITOR the
+   author must be able to read what they are writing, so the mark shows as a
+   dotted underline over a faint accent tint instead — its own words are not a
+   surprise to the person typing them. */
+.spoiler {
+  filter: blur(0.45em);
+  user-select: none;
+  cursor: pointer;
+  border-radius: var(--fs-radius-sm);
+  transition: filter 0.15s ease;
+}
+.spoiler:hover {
+  filter: blur(0.35em);
+}
+.spoiler:focus-visible {
+  outline: 2px solid rgb(var(--fs-accent));
+  outline-offset: 2px;
+}
+.spoiler.revealed {
+  filter: none;
+  user-select: auto;
+  cursor: auto;
+}
+/* A picture in a message body draws SMALL and opens big.
+   
+   Tailwind's preflight bounds only the width, so without this a tall photo
+   renders at its full natural height and pushes the rest of the conversation
+   off the screen. Images appear small everywhere and expand when tapped.
+
+   `contain`, not `cover`: the cap must make a tall picture SMALLER, never crop
+   it. Cropping to a cap hides part of the picture, which is a worse answer than
+   the one it replaces. `width: auto` keeps the aspect ratio while the height is
+   the bound.
+
+   Excludes emoji (punctuation, sized by .rt-emoji) and link-card thumbnails
+   (owned by the card, which sizes its own media column). */
+.rt-body img:not(.rt-emoji):not(.link-card-thumb) {
+  max-height: var(--rt-body-image-max, 20rem);
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: var(--fs-radius-md);
+  cursor: zoom-in;
+}
+
+/* An animated picture, and a picture that can't be one.
+   ------------------------------------------------------------------------
+   The wrapper exists because an <img> cannot carry a pseudo-element and
+   bodies arrive as raw HTML — the server emits it (posts/render.py) so the
+   client doesn't have to synthesise one per image after every render.
+
+   inline-block and line-height:0 so the span hugs the picture exactly: a
+   badge positioned against a wrapper that is taller than its image floats
+   in whitespace, which is the classic version of this bug. */
+.rt-anim {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  max-width: 100%;
+}
+
+/* The plate the play button sits on.
+
+   A picture that cannot move does not render as a picture at all (see
+   .rt-hold), so this is the only mark that lands on an image: the one offering
+   to start it. */
+.rt-anim-play {
+  position: absolute;
+  left: 0.5rem;
+  bottom: 0.5rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: var(--fs-radius-sm);
+  /* Legible over an arbitrary photograph, which is the whole difficulty: a
+     token surface colour works against the page and fails against a picture.
+     An opaque dark plate with light text is the one pairing that holds over
+     anything, in either theme — so this deliberately does not follow the
+     theme, and the contrast is the reason. */
+  background: rgb(0 0 0 / 0.72);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.625rem;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* Paused: it CAN move, and this is the invitation.
+   A real <button> injected by EmojiHtml rather than the ::after badge this
+   started as. The pseudo-element looked identical and was unreachable: no tab
+   stop, no accessible name, no way to press it without a pointer. Everything
+   else on a picture that DOES something is a button, and so is this. */
+.rt-anim-play {
+  border: 0;
+  cursor: pointer;
+}
+
+.rt-anim-play:hover {
+  background: rgb(0 0 0 / 0.88);
+}
+
+.rt-anim-play:focus-visible {
+  outline: 2px solid var(--fs-focus-ring, #fff);
+  outline-offset: 1px;
+}
+
+/* Tapping a paused animation plays it; tapping a playing one opens the viewer
+   (EmojiHtml has the whole rule). The cursor is where that gets said, so the
+   picture stops promising zoom-in on the tap that will actually press play. */
+.rt-anim[data-animated]:not(.is-playing) img {
+  cursor: pointer;
+}
+
+/* An animated upload that has not landed. There is NO PICTURE here — the
+   server renders this instead of the still (posts/render.py), because a
+   photograph on screen is the report that the upload worked, and for a
+   transcode that is still running that report is premature and for one that
+   failed it is false.
+
+   Sized from the picture's own aspect ratio by an inline style, so the message
+   does not reflow when the animation arrives. */
+.rt-hold {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  min-width: 8rem;
+  min-height: 5rem;
+  padding: 0.75rem;
+  border: 1px dashed rgb(var(--fs-pewter));
+  border-radius: var(--fs-radius-md);
+  background: rgb(var(--fs-iron) / 0.55);
+  color: rgb(var(--fs-vellum));
+  font-size: 0.75rem;
+  line-height: 1.4;
+  text-align: center;
+  vertical-align: bottom;
+}
+
+.rt-hold-label {
+  max-width: 16rem;
+}
+
+/* Running: a spinner, because the honest thing to say is "wait". */
+.rt-hold[data-transcode="pending"] .rt-hold-mark {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid rgb(var(--fs-pewter));
+  border-top-color: rgb(var(--fs-accent));
+  border-radius: 50%;
+  animation: rt-hold-spin 0.9s linear infinite;
+}
+
+@keyframes rt-hold-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* A reader who has turned motion off gets a static ring rather than a stopped
+   spinner that reads as a frozen page. */
+@media (prefers-reduced-motion: reduce) {
+  .rt-hold[data-transcode="pending"] .rt-hold-mark {
+    animation: none;
+    border-top-color: rgb(var(--fs-pewter));
+  }
+}
+
+/* Failed. The border and the mark carry it; the reason is owner-only and is
+   fetched, not rendered into a body everyone reads. */
+.rt-hold[data-transcode="failed"] {
+  border-style: solid;
+  border-color: rgb(var(--fs-error) / 0.5);
+  color: rgb(var(--fs-parchment));
+}
+
+.rt-hold[data-transcode="failed"] .rt-hold-mark {
+  width: 1.25rem;
+  height: 1.25rem;
+  background: rgb(var(--fs-error));
+  /* An exclamation cut out of the disc — one shape, no glyph to go missing in
+     a font that does not have it, and it survives being scaled. */
+  mask: radial-gradient(circle at 50% 76%, #000 0 12%, transparent 12%),
+    linear-gradient(#000 0 0) 50% 22% / 14% 42% no-repeat;
+  mask-composite: exclude;
+  -webkit-mask: radial-gradient(circle at 50% 76%, #000 0 12%, transparent 12%),
+    linear-gradient(#000 0 0) 50% 22% / 14% 42% no-repeat;
+  -webkit-mask-composite: xor;
+}
+
+/* The owner's disclosure: what actually went wrong, and who to ask. Injected
+   client-side (EmojiHtml) because whether a picture is yours is not something a
+   shared body_html can say — and because the reason itself is a separate,
+   owner-only fetch for the same reason. */
+.rt-hold-why {
+  max-width: 18rem;
+  font-size: 0.6875rem;
+  text-align: left;
+}
+
+.rt-hold-why > summary {
+  cursor: pointer;
+  color: rgb(var(--fs-vellum));
+  text-align: center;
+  list-style: none;
+}
+
+.rt-hold-why > summary::-webkit-details-marker {
+  display: none;
+}
+
+.rt-hold-why > summary:focus-visible {
+  outline: 2px solid rgb(var(--fs-accent));
+  outline-offset: 2px;
+  border-radius: var(--fs-radius-sm);
+}
+
+.rt-hold-why > summary::before {
+  content: "▸ ";
+}
+
+.rt-hold-why[open] > summary::before {
+  content: "▾ ";
+}
+
+.rt-hold-why p {
+  margin: 0.375rem 0 0;
+  color: rgb(var(--fs-vellum));
+}
+
+/* The decoder's own words. Wrapped rather than scrolled: it is one sentence,
+   and a member should not have to drag a box sideways to read why their upload
+   failed. */
+.rt-hold-reason {
+  overflow-wrap: anywhere;
+  color: rgb(var(--fs-parchment));
+}
+
+/* The owner's controls, injected client-side (EmojiHtml) because whether a
+   picture is yours is not something a shared body_html can say. */
+.rt-anim-actions {
+  display: flex;
+  gap: 0.25rem;
+  line-height: 1.4;
+}
+
+/* These sit on a card, not over a photograph, so they take the theme rather
+   than an opaque plate. */
+.rt-anim-actions button {
+  padding: 0.1875rem 0.5rem;
+  border: 1px solid rgb(var(--fs-pewter));
+  border-radius: var(--fs-radius-sm);
+  background: rgb(var(--fs-slate));
+  color: rgb(var(--fs-parchment));
+  font-size: 0.6875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rt-anim-actions button:hover {
+  border-color: rgb(var(--fs-accent));
+}
+
+.rt-anim-actions button:focus-visible {
+  outline: 2px solid rgb(var(--fs-accent));
+  outline-offset: 1px;
+}
+
+.rt-anim-actions button[disabled] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+img.spoiler {
+  /* An image needs more blur than text to be unreadable at a glance, and
+     scaling it up hides the edges the blur would otherwise leave sharp. */
+  filter: blur(1.4em);
+  transform: scale(1.02);
+}
+img.spoiler.revealed {
+  filter: none;
+  transform: none;
+}
+.spoiler--editing,
+.spoiler--editing:hover {
+  filter: none;
+  user-select: auto;
+  cursor: text;
+  background: rgb(var(--fs-accent) / 0.12);
+  border-bottom: 1px dotted rgb(var(--fs-accent));
+}
+
+/* Accent text-selection on compose/long-form surfaces. Chat is the
+   compose surface now — the stream has no composer of its own. */
+.compose-surface ::selection {
+  background: rgb(var(--fs-accent) / 0.35);
+}
+
+/* Inline #hashtags in rendered post/message bodies → tag-filter links. Teal to
+   match the tag chips (the content-energy accent), not the green interactive one. */
+.hashtag {
+  color: rgb(var(--fs-secondary));
+  text-decoration: none;
+  font-weight: 500;
+}
+.hashtag:hover {
+  text-decoration: underline;
+}
+
+/* A mentioned ROLE in a rendered body — `@moderators`.
+   Not a link, because a role has no page to go to and a chip that looks
+   clickable and isn't is worse than one that doesn't. That also means it has no
+   link styling to fall back on, so it carries its own: the colour arrives as
+   `--role-color` on the element, written by the server from the STORED role
+   (posts/render.py). A body cannot set it, which is what stops one dressing an
+   arbitrary word up as staff.
+   The tint is mixed from that same colour rather than stored separately, so any
+   role colour an operator picks gets a legible chip for free. */
+.mention--role {
+  color: var(--role-color, rgb(var(--fs-accent)));
+  background: color-mix(in srgb, var(--role-color, rgb(var(--fs-accent))) 18%, transparent);
+  border-radius: 4px;
+  padding: 0 3px;
+  font-weight: 600;
+}
+
+/* Inline custom emoji rendered into body HTML + reaction pills. */
+.rt-emoji {
+  display: inline-block;
+  height: 1.4em;
+  width: auto;
+  vertical-align: -0.25em;
+}
+
+/* An emoji-only message renders large — "sending an emoji as the whole message
+   and seeing it large". Scaling the CONTAINER is what
+   makes this one rule: .rt-emoji above is sized in em, so custom emoji grow
+   with the unicode glyphs instead of needing a second rule. 2.4em over the
+   0.875rem body lands at ~34px, matching JUMBO_SIZE on Android. */
+.rt-jumbo {
+  font-size: 2.4em;
+  line-height: 1.15;
+}
+
+/* In-EDITOR link-card preview (tiptap/extensions.ts LinkCard) — what a pasted
+   link looks like while you're still typing, as opposed to .link-card below,
+   which is the published version.
+
+   Global rather than scoped to one component, so every composer that uses the
+   extension gets them. */
+.rt-card {
+  border: 1px solid rgb(var(--fs-pewter));
+  border-radius: 8px;
+  padding: 8px;
+  margin: 8px 0;
+  display: flex;
+  gap: 8px;
+}
+.rt-card-thumb {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.rt-card-title {
+  color: rgb(var(--fs-parchment));
+  font-weight: 500;
+}
+.rt-card-pill {
+  color: rgb(var(--fs-moss));
+  font-size: 11px;
+  margin-top: 2px;
+}
+.rt-card-host {
+  color: rgb(var(--fs-ash));
+  font-size: 11px;
+  margin-top: 2px;
+}
+/* Paste skeleton: spinner + "Fetching preview…" while the link resolves. */
+.rt-card--loading {
+  align-items: center;
+  opacity: 0.9;
+}
+.rt-card-spinner {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  border: 2px solid rgb(var(--fs-pewter));
+  border-top-color: rgb(var(--fs-accent));
+  animation: rt-spin 0.8s linear infinite;
+}
+
+/* Pebbling link cards baked into rendered body HTML by posts/render.py. Posts,
+   chat, and promoted cards all share this markup via EmojiHtml, so styling it
+   once lights up every surface. */
+.link-card {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  max-width: 100%; /* fill the post column — a left-floated half-width card read as lopsided */
+  min-height: 76px;
+  margin: 8px 0;
+  border: 0.5px solid rgb(var(--fs-pewter));
+  border-radius: var(--fs-radius-md);
+  background: rgb(var(--fs-iron));
+  overflow: hidden;
+  text-decoration: none;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.link-card:hover {
+  background: rgb(var(--fs-slate));
+  border-color: rgb(var(--fs-accent));
+}
+.link-card-media {
+  position: relative;
+  width: 140px;
+  align-self: stretch;
+  flex-shrink: 0;
+  background: rgb(var(--fs-slate));
+}
+.link-card-thumb {
+  /* Absolutely fill the media column so the card's height is driven by the text,
+     not the image's intrinsic aspect ratio. (In normal flow with an indefinite
+     parent height, a portrait thumbnail ballooned the card and left the text
+     floating in whitespace.) object-fit then crops any orientation to a tidy,
+     consistent thumbnail. */
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+/* Click-to-load play affordance over an embeddable card's thumbnail. */
+.link-card--embed {
+  cursor: pointer;
+}
+.link-card-play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  background: rgb(var(--fs-scrim) / 0.55);
+  border: 1px solid rgb(var(--fs-parchment) / 0.7);
+}
+.link-card-play::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 7px 0 7px 11px;
+  border-color: transparent transparent transparent rgb(var(--fs-parchment));
+  transform: translateX(1px);
+}
+.link-card-play.is-loading {
+  border-color: rgb(var(--fs-pewter));
+  border-top-color: rgb(var(--fs-accent));
+  animation: rt-spin 0.8s linear infinite;
+}
+.link-card-play.is-loading::before {
+  display: none;
+}
+@keyframes rt-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* The swapped-in sandboxed player (replaces the card on click-to-load). Fills the
+   same width the card occupied so play-in-place doesn't shrink/reflow the post,
+   and keeps the player + title/host caption framed as one card. */
+.link-card-embed {
+  margin: 8px 0;
+  max-width: 100%;
+  border: 0.5px solid rgb(var(--fs-pewter));
+  border-radius: var(--fs-radius-md);
+  overflow: hidden;
+  background: rgb(var(--fs-iron));
+}
+/* The container now owns the rounding; square the player so it meets the caption. */
+.link-card-embed .rt-embed {
+  border-radius: 0;
+}
+/* Title/host caption beneath the player — mirrors the hero card's body, and
+   reuses .link-card-host/.link-card-title so the type matches exactly. */
+.link-card-embed-cap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  text-decoration: none;
+  transition: background 0.12s ease;
+}
+.link-card-embed-cap:hover {
+  background: rgb(var(--fs-slate));
+}
+.rt-embed {
+  position: relative;
+  width: 100%;
+  background: #000;
+  border-radius: var(--fs-radius-md);
+  overflow: hidden;
+}
+.rt-embed--video {
+  aspect-ratio: 16 / 9;
+}
+.rt-embed--audio {
+  height: 160px;
+}
+.rt-embed iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.link-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 12px;
+  justify-content: center;
+}
+.link-card-host {
+  color: rgb(var(--fs-ash));
+  font-size: 11px;
+  line-height: 1.2;
+}
+.link-card-title {
+  color: rgb(var(--fs-parchment));
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 1.3;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}
+.link-card-desc {
+  color: rgb(var(--fs-vellum));
+  font-size: 12px;
+  line-height: 1.4;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* Hero card — a big image on top with the text below, for substantial visual
+   links (large images/galleries) and embeddable videos. The compact side-thumb
+   card stays the default for article-style links + small or unsized previews. */
+.link-card--hero {
+  flex-direction: column;
+  align-items: stretch;
+  max-width: 100%;
+}
+.link-card--hero .link-card-media {
+  width: 100%;
+  align-self: stretch;
+  /* True 16:9 box, no height cap: a capped box at full column width becomes
+     wider than 16:9, so object-fit:cover would crop a 16:9 thumbnail (e.g. a
+     YouTube maxres frame) top and bottom. The aspect-ratio alone bounds height. */
+  aspect-ratio: 16 / 9;
+}
+.link-card--hero .link-card-body {
+  justify-content: flex-start;
+  padding: 10px 14px 12px;
+}
+/* Hero has room for a two-line title; the compact card keeps it to one. */
+.link-card--hero .link-card-title {
+  -webkit-line-clamp: 2;
+  font-size: 15px;
+}
+/* Larger click-to-load play target over a hero video thumbnail. */
+.link-card--hero .link-card-play {
+  width: 48px;
+  height: 48px;
+}
+
+/* A message somebody forwarded here (posts/render.py:_render_forward).
+
+   Deliberately NOT a .link-card. A link card advertises somewhere else — a
+   thumbnail, a host, a title, an outbound arrow. A forward is a QUOTATION: it
+   is somebody's words, said elsewhere, and it should read the way a quotation
+   reads. Hence the accent rule down the left rather than a border all the way
+   around, and no media well at all.
+
+   Sizing is decided by the server per document — one forward renders full, two
+   or more all render compact — so the only thing the
+   stylesheet decides is what those two look like. */
+.forward-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 6px 0;
+  padding: 6px 10px;
+  border-left: 2px solid rgb(var(--fs-accent) / 0.55);
+  border-radius: 0 var(--fs-radius-md) var(--fs-radius-md) 0;
+  background: rgb(var(--fs-slate) / 0.35);
+  text-decoration: none;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.forward-card:hover {
+  background: rgb(var(--fs-slate) / 0.6);
+  border-left-color: rgb(var(--fs-accent));
+}
+.forward-card:focus-visible {
+  outline: 2px solid rgb(var(--fs-accent));
+  outline-offset: 2px;
+}
+.forward-card-head {
+  color: rgb(var(--fs-ash));
+  font-size: 11px;
+  line-height: 1.2;
+}
+.forward-card-body {
+  color: rgb(var(--fs-vellum));
+  font-size: 13px;
+  line-height: 1.35;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+}
+
+/* Compact: several forwards in one message. The attribution and the words share
+   one line, because at this density WHO said it is what you scan for — the text
+   is there to tell the quotations apart, not to be read in full. */
+.forward-card--compact {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  margin: 2px 0;
+  padding: 3px 10px;
+}
+.forward-card--compact .forward-card-head {
+  flex-shrink: 0;
+}
+.forward-card--compact .forward-card-body {
+  -webkit-line-clamp: 1;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}
+
+/* Two-line truncation, shared by the hot/resonating strip cards. */
+.rt-line-clamp-2 {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* The app's measure. One number, because every view is the same document at a
+   different depth and two of them disagreeing on how wide a column is reads as
+   a bug in whichever one you looked at second. */
+:root {
+  /* The reading width for form- and document-like pages (settings, profiles,
+     rules, admin). Conversations do not use it: a room, the promoted stream
+     and a promoted post fill the space between the rails at any window width,
+     as a chat app does (.content-column, .page-container--wide). */
+  --fs-measure: 76rem;
+  --fs-gutter: 1rem;
+}
+
+.page-container {
+  width: 100%;
+  max-width: var(--fs-measure);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: var(--fs-gutter);
+  padding-right: var(--fs-gutter);
+  padding-top: 1.5rem;
+  padding-bottom: 1.5rem;
+}
+
+/* A page that is a conversation rather than a document: it fills the column
+   between the rails, as a room does, instead of sitting in a centred strip
+   with empty page either side on a wide window. */
+.page-container--wide {
+  max-width: none;
+}
+
+/* The conversation: a view that fills the viewport instead of scrolling the
+   page, a full-height column with its own internal scroll, so it cannot use
+   .page-container's vertical padding. It fills the width between the rails,
+   the same as .page-container--wide, so a channel and the promoted card that
+   came out of it line up.
+
+   Both gutters are even: nothing floats over this column's corners, because
+   search and alerts sit in the chrome band above it. */
+.content-column {
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0.75rem var(--fs-gutter);
+}
+
+/* The content column's chrome band. The band's own element runs the full
+   width so its bottom rule reaches both edges; its CONTENTS take the same
+   gutters as the conversation under it, which puts a room's name directly
+   above the room and the search box above the pane it searches. */
+.shell-band {
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: var(--fs-gutter);
+  padding-right: var(--fs-gutter);
+}
+
+/* Scroll without a visible scrollbar — the rails and the conversation column,
+   which scroll constantly and would otherwise be striped by a gutter the design
+   never accounts for. Promoted here from four identical scoped copies. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* An attached file, in a message. A row rather than a preview: there is nothing
+   to look at, and the two things worth knowing are what it is called and that
+   clicking will download it. The paperclip is a pseudo-element so the server's
+   HTML stays a plain <a> — the renderer emits no markup it doesn't have to. */
+.attachment {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  margin: 0.25rem 0;
+  padding: 0.35rem 0.6rem;
+  border: 0.5px solid rgb(var(--fs-pewter));
+  border-radius: 0.375rem;
+  background-color: rgb(var(--fs-slate) / 0.4);
+  color: rgb(var(--fs-parchment));
+  font-size: 0.8125rem;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.attachment::before {
+  content: "📎";
+  font-size: 0.9em;
+}
+.attachment:hover {
+  border-color: rgb(var(--fs-accent) / 0.6);
+}
+.attachment:focus-visible {
+  outline: 2px solid rgb(var(--fs-accent));
+  outline-offset: 2px;
+}

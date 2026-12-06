@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <!-- Roundtable app icon — standalone favicon copy of RoundtableMark.vue.
+       Colors mirror the fs-accent token in theme.css: deepened green on light,
+       heritage green on dark. Cutouts are transparency, so it works on any tab
+       strip. -->
+  <style>
+    svg { color: #15803d; }
+    @media (prefers-color-scheme: dark) {
+      svg { color: #34a877; }
+    }
+  </style>
+  <defs>
+    <mask id="cut">
+      <rect width="512" height="512" fill="#fff" />
+      <ellipse cx="256" cy="326" rx="204" ry="75" fill="none" stroke="#000" stroke-width="13" />
+      <circle cx="256" cy="266" r="75" fill="#000" />
+      <path d="M151 512V436a105 105 0 0 1 210 0v76Z" fill="#000" />
+    </mask>
+  </defs>
+  <g fill="currentColor" mask="url(#cut)">
+    <circle cx="109" cy="114" r="45" />
+    <path d="M41 330V220a68 68 0 0 1 136 0v110Z" />
+    <circle cx="403" cy="114" r="45" />
+    <path d="M335 330V220a68 68 0 0 1 136 0v110Z" />
+    <ellipse cx="256" cy="326" rx="229" ry="89" />
+  </g>
+  <g stroke="currentColor" stroke-width="12">
+    <circle cx="256" cy="266" r="60" />
+    <path d="M166 512V436a90 90 0 0 1 180 0v76" />
+  </g>
+</svg>

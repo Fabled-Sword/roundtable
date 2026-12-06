@@ -1,0 +1,30 @@
+services:
+  app:
+    build:
+      context: .
+      args:
+        BUILD_VERSION: ${BUILD_VERSION:-dev}
+    restart: unless-stopped
+    env_file: .env
+    # No start-order condition: the app waits for the database itself
+    # (docker/wait_for_db.py), and Swarm ignores depends_on anyway.
+    ports:
+      - "5000:5000"
+    volumes:
+      # Persistent app state: generated secret key + uploaded media (+ future).
+      - ./data:/var/roundtable/data
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: roundtable
+      POSTGRES_PASSWORD: roundtable
+      POSTGRES_DB: roundtable
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    # No healthcheck: on slow storage pg_isready can time out during a stall,
+    # and an orchestrator would then kill a database that was working.
+
+volumes:
+  db-data:

@@ -1,0 +1,12 @@
+Hi {{ display_name }},
+
+Here's the unread activity waiting for you on Roundtable:
+
+{{ items_text }}
+
+See everything: {{ base_url }}/notifications
+
+You're getting this because you have the daily digest turned on. Manage it in
+your settings: {{ base_url }}/settings
+
+— Roundtable
